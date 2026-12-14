@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Comprehension Annotation Tool</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+    h2 { text-align: center; }
+
+    /* ── Round toggle: sits in its own left column ── */
+    .round-toggle {
+      font-size: 14px;
+      color: #333;
+      padding-top: 90px;
+    }
+    .round-toggle strong { display: block; margin-bottom: 8px; }
+    .round-toggle label {
+      display: block;
+      margin: 6px 0;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* ── Layout: three flex columns, centred, wraps on narrow screens ── */
+    .layout {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 24px;
+      max-width: 1300px;
+      margin: 0 auto;
+    }
+    .round-col {
+      flex: 0 0 180px;
+    }
+    .left-col {
+      flex: 0 1 660px;
+      min-width: 360px;
+    }
+    .right-col {
+      flex: 0 0 380px;
+      position: sticky;
+      top: 20px;
+    }
+
+    /* ── Video ── */
+    .left-col video {
+      width: 100%;
+      border: 1px solid #ccc;
+      display: block;
+      background: #000;
+    }
+
+    /* ── Video controls ── */
+    .video-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      margin-top: 8px;
+    }
+    .video-controls button {
+      min-width: 84px;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+    .video-controls input[type=range] { flex: 1; }
+    .time-display {
+      min-width: 95px;
+      text-align: right;
+      font-family: monospace;
+      font-size: 14px;
+    }
+
+    /* ── Sliders ── */
+    input[type=range] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 10px;
+      background: linear-gradient(to right, #4285f4 0%, #ddd 0%);
+      border-radius: 5px;
+      outline: none;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px; height: 18px;
+      background: #4285f4;
+      border-radius: 50%;
+      cursor: pointer;
+      margin-top: -4px;
+    }
+    input[type=range]::-moz-range-thumb {
+      width: 18px; height: 18px;
+      background: #4285f4;
+      border: none; border-radius: 50%;
+      cursor: pointer;
+    }
+    .slider-container { width: 100%; margin-top: 14px; }
+    .labels {
+      display: flex;
+      justify-content: space-between;
+      padding: 0 6px;
+      font-size: 14px;
+    }
+
+    /* ── Cue panel ── */
+    .cue-section {
+      margin-top: 14px;
+      padding: 10px 14px;
+      background: #f8f9fa;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+    }
+    .cue-section label.cue-title {
+      font-size: 13px;
+      font-weight: bold;
+      color: #333;
+      display: block;
+      margin-bottom: 8px;
+    }
+    .cue-group { margin-top: 7px; }
+    .cue-group-label {
+      font-size: 12px;
+      font-weight: bold;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 3px;
+    }
+    .cue-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px 16px;
+    }
+    .cue-options label {
+      font-size: 13px;
+      color: #444;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+    .cue-options input[type=checkbox] {
+      width: 15px; height: 15px;
+      cursor: pointer;
+    }
+
+    /* ── Right panel ── */
+    .right-panel {
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      padding: 12px;
+    }
+    .right-panel h3 {
+      margin: 0 0 8px 0;
+      font-size: 14px;
+      color: #333;
+    }
+    .right-panel textarea {
+      width: 100%;
+      height: 480px;
+      font-family: monospace;
+      font-size: 11px;
+      box-sizing: border-box;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      padding: 6px;
+      resize: vertical;
+    }
+    .annotation-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .annotation-controls button {
+      padding: 5px 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .annotation-controls button:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+    .help-text {
+      margin: 8px 0 0 0;
+      font-size: 11px;
+      color: #777;
+      line-height: 1.5;
+    }
+    .status-message {
+      min-height: 16px;
+      margin-top: 6px;
+      font-size: 12px;
+      color: #555;
+    }
+    .download-row { margin-top: 10px; }
+    .download-button {
+      width: 100%;
+      padding: 9px;
+      font-size: 14px;
+      font-weight: bold;
+      color: #fff;
+      background: #1a73e8;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.18);
+    }
+    .download-button:hover { background: #1558b0; }
+    .download-button:active {
+      transform: translateY(1px);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.18);
+    }
+  </style>
+</head>
+<body tabindex="-1">
+  <h2>Comprehension Annotation Tool</h2>
+
+  <div class="layout">
+
+    <!-- ── Left: round selector column ── -->
+    <div class="round-col">
+      <div class="round-toggle">
+        <strong>Annotation Round:</strong>
+        <label><input type="radio" name="round" value="1" checked> Round 1 (no cues required)</label>
+        <label><input type="radio" name="round" value="2"> Round 2 (select cues)</label>
+      </div>
+    </div>
+
+    <!-- ── Middle: video + controls + cues ── -->
+    <div class="left-col">
+
+      <input type="file" id="videoUpload" accept="video/*"><br><br>
+
+      <video id="video" playsinline></video>
+
+      <div class="video-controls">
+        <button type="button" id="playPauseBtn">▶ Play</button>
+        <input type="range" id="videoProgress" min="0" max="100" step="0.001" value="0" aria-label="Video progress">
+        <span class="time-display" id="timeDisplay">0:00 / 0:00</span>
+      </div>
+
+      <div class="slider-container">
+        <label for="slider">Comprehension Level (-2 = low, 2 = high):</label>
+        <input type="range" id="slider" min="-2" max="2" step="1" value="0" list="tickmarks">
+        <datalist id="tickmarks">
+          <option value="-2"></option><option value="-1"></option>
+          <option value="0"></option><option value="1"></option>
+          <option value="2"></option>
+        </datalist>
+        <div class="labels">
+          <span>-2</span><span>-1</span><span>0</span><span>1</span><span>2</span>
+        </div>
+      </div>
+
+      <!-- Cue checkboxes — only shown in Round 2 -->
+      <div class="cue-section" id="cueSection" style="display:none;">
+        <label class="cue-title">What cue(s) influenced this rating? (tick all that apply — updates the last recorded annotation)</label>
+
+        <div class="cue-group">
+          <div class="cue-group-label">Speech Content</div>
+          <div class="cue-options">
+            <label><input type="checkbox" class="cue-box" value="speech_clarity"> Clarity of expression</label>
+            <label><input type="checkbox" class="cue-box" value="speech_accuracy"> Accuracy of expression</label>
+            <label><input type="checkbox" class="cue-box" value="speech_self_assess"> Verbal self-assessment (e.g. "partly", "maybe", "I think so")</label>
+          </div>
+        </div>
+
+        <div class="cue-group">
+          <div class="cue-group-label">Tone / Rhythm / Pace</div>
+          <div class="cue-options">
+            <label><input type="checkbox" class="cue-box" value="tone_slow_hesitant"> Speaks slowly / hesitantly</label>
+            <label><input type="checkbox" class="cue-box" value="tone_fast_fluent"> Speaks quickly / fluently</label>
+            <label><input type="checkbox" class="cue-box" value="tone_trailing_off"> Trailing off / unfinished sentence</label>
+            <label><input type="checkbox" class="cue-box" value="tone_pause_silence"> Pause / silence</label>
+          </div>
+        </div>
+
+        <div class="cue-group">
+          <div class="cue-group-label">Facial Expression</div>
+          <div class="cue-options">
+            <label><input type="checkbox" class="cue-box" value="face_frown"> Frowning / furrowed brow</label>
+            <label><input type="checkbox" class="cue-box" value="face_nod"> Nodding while listening</label>
+            <label><input type="checkbox" class="cue-box" value="face_polite_smile"> Polite / awkward smile (masking confusion)</label>
+            <label><input type="checkbox" class="cue-box" value="face_engaged"> Looks engaged / attentive</label>
+          </div>
+        </div>
+
+        <div class="cue-group">
+          <div class="cue-group-label">Body Language / Gesture</div>
+          <div class="cue-options">
+            <label><input type="checkbox" class="cue-box" value="body_lean_forward"> Leaning forward (engaged)</label>
+            <label><input type="checkbox" class="cue-box" value="body_hand_gesture"> Hand gesture while speaking</label>
+            <label><input type="checkbox" class="cue-box" value="body_shrug"> Shrugging / unsure gesture</label>
+          </div>
+        </div>
+
+        <div class="cue-group">
+          <div class="cue-group-label">Other</div>
+          <div class="cue-options">
+            <label><input type="checkbox" class="cue-box" value="other"> Other:</label>
+            <input type="text" id="otherText" placeholder="please specify"
+              style="margin-left:6px; font-size:13px; padding:2px 6px; border:1px solid #ccc; border-radius:4px; width:220px;">
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── RIGHT: results panel ── -->
+    <div class="right-col">
+      <div class="right-panel">
+        <h3>📋 Annotation Results</h3>
+        <textarea id="recordings" readonly placeholder="Results appear here.&#10;Format: time,level,round,cues"></textarea>
+        <div class="annotation-controls">
+          <button type="button" id="deleteLastBtn" disabled>Delete last annotation</button>
+          <button type="button" id="undoDeleteBtn" disabled>Restore last deleted annotation</button>
+          <button type="button" id="restoreAllBtn" disabled>Restore all deleted annotations</button>
+        </div>
+        <p class="help-text">To delete safely: use Delete last annotation only when you have just made a mistaken click. A confirmation box will appear before deletion. If you delete something by mistake, use Restore last deleted annotation or Restore all deleted annotations.</p>
+        <div id="statusMessage" class="status-message"></div>
+        <div class="download-row">
+          <button type="button" class="download-button" onclick="downloadCSV()">📥 Download CSV</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const video = document.getElementById('video');
+    const slider = document.getElementById('slider');
+    const recordings = document.getElementById('recordings');
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const videoProgress = document.getElementById('videoProgress');
+    const timeDisplay = document.getElementById('timeDisplay');
+    const deleteLastBtn = document.getElementById('deleteLastBtn');
+    const undoDeleteBtn = document.getElementById('undoDeleteBtn');
+    const restoreAllBtn = document.getElementById('restoreAllBtn');
+    const statusMessage = document.getElementById('statusMessage');
+
+    let records = [];
+    let displayedRecords = [];
+    let nextRecordId = 1;
+    let deletedStack = [];
+    let baseFileName = 'annotations';
+    let sliderMovedDuringPointer = false;
+    let isSeeking = false;
+    let currentRecordId = null;   // the record that cue ticks attach to
+    let hasUnsavedChanges = false;
+
+    document.getElementById('videoUpload').addEventListener('change', function() {
+      const file = this.files[0];
+      if (!file) return;
+
+      if (records.length > 0 && hasUnsavedChanges) {
+        const proceed = window.confirm(
+          `You have ${records.length} annotation(s) that have not been downloaded.\n\n` +
+          `Loading a new video will erase them.\n\nContinue anyway?`);
+        if (!proceed) { this.value = ''; return; }
+      }
+
+      video.src = URL.createObjectURL(file);
+      video.load();
+      recordings.value = '';
+      records = [];
+      displayedRecords = [];
+      nextRecordId = 1;
+      deletedStack = [];
+      currentRecordId = null;
+      hasUnsavedChanges = false;
+      updateDeleteButtons();
+      setStatus('');
+      videoProgress.value = 0;
+      updateTimeDisplay();
+      updatePlayButton();
+      const nameParts = file.name.split('.');
+      if (nameParts.length > 1) nameParts.pop();
+      baseFileName = nameParts.join('.') || 'annotations';
+    });
+
+    function formatTime(seconds) {
+      if (!isFinite(seconds) || isNaN(seconds)) return '0:00';
+      const totalSeconds = Math.floor(seconds);
+      const minutes = Math.floor(totalSeconds / 60);
+      const secs = totalSeconds % 60;
+      return `${minutes}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    function updateTimeDisplay() {
+      timeDisplay.textContent = `${formatTime(video.currentTime)} / ${formatTime(video.duration)}`;
+    }
+
+    function updateVideoProgressFill() {
+      const percent = parseFloat(videoProgress.value || 0);
+      videoProgress.style.background =
+        `linear-gradient(to right, #4285f4 0%, #4285f4 ${percent}%, #ddd ${percent}%, #ddd 100%)`;
+    }
+
+    function updatePlayButton() {
+      playPauseBtn.textContent = video.paused ? '▶ Play' : '⏸ Pause';
+    }
+
+    function toggleVideo() {
+      if (isNaN(video.duration)) return;
+      video.paused ? video.play() : video.pause();
+    }
+
+    playPauseBtn.addEventListener('click', toggleVideo);
+    video.addEventListener('click', toggleVideo);
+    video.addEventListener('play', updatePlayButton);
+    video.addEventListener('pause', updatePlayButton);
+    video.addEventListener('loadedmetadata', () => {
+      updateTimeDisplay();
+      updateVideoProgressFill();
+    });
+    video.addEventListener('timeupdate', () => {
+      if (!isSeeking && isFinite(video.duration) && video.duration > 0) {
+        videoProgress.value = (video.currentTime / video.duration) * 100;
+        updateVideoProgressFill();
+      }
+      updateTimeDisplay();
+    });
+
+    function seekFromProgress() {
+      if (!isFinite(video.duration) || video.duration <= 0) return;
+      video.currentTime = (parseFloat(videoProgress.value || 0) / 100) * video.duration;
+      updateVideoProgressFill();
+      updateTimeDisplay();
+    }
+
+    videoProgress.addEventListener('pointerdown', () => { isSeeking = true; });
+    videoProgress.addEventListener('input', seekFromProgress);
+    videoProgress.addEventListener('pointerup', () => {
+      seekFromProgress(); isSeeking = false;
+      videoProgress.blur(); document.body.focus();
+    });
+    videoProgress.addEventListener('change', () => {
+      seekFromProgress(); videoProgress.blur(); document.body.focus();
+    });
+
+    function updateSliderFill() {
+      const min = parseFloat(slider.min);
+      const max = parseFloat(slider.max);
+      const val = parseFloat(slider.value);
+      const percent = ((val - min) / (max - min)) * 100;
+      slider.style.background =
+        `linear-gradient(to right, #4285f4 0%, #4285f4 ${percent}%, #ddd ${percent}%, #ddd 100%)`;
+    }
+
+    function getSelectedCues() {
+      const checked = Array.from(document.querySelectorAll('.cue-box:checked'));
+      const values = checked.map(cb => {
+        if (cb.value === 'other') {
+          const txt = document.getElementById('otherText').value.trim();
+          return txt ? `other:${txt}` : 'other';
+        }
+        return cb.value;
+      });
+      return values.join('|') || '';
+    }
+
+    function getCurrentRound() {
+      const sel = document.querySelector('input[name="round"]:checked');
+      return sel ? sel.value : '1';
+    }
+
+    document.querySelectorAll('input[name="round"]').forEach(radio => {
+      radio.addEventListener('change', () => {
+        document.getElementById('cueSection').style.display =
+          getCurrentRound() === '2' ? 'block' : 'none';
+      });
+    });
+
+    function clearCues() {
+      document.querySelectorAll('.cue-box').forEach(cb => cb.checked = false);
+      const other = document.getElementById('otherText');
+      if (other) other.value = '';
+    }
+
+    function recordAnnotation() {
+      if (isNaN(video.currentTime)) return;
+      const t = video.currentTime.toFixed(3);
+      const level = slider.value;
+      const round = getCurrentRound();
+
+      // If a record already exists at this exact time, the new score replaces it.
+      // Keep the replaced one on the deleted stack so it can still be restored.
+      const clashIndex = records.findIndex(r => r.time === t);
+      if (clashIndex !== -1) {
+        deletedStack.push({record: records[clashIndex], index: clashIndex});
+        records.splice(clashIndex, 1);
+      }
+
+      const newRecord = {id: nextRecordId++, time: t, level: level, round: round, cues: ''};
+      records.push(newRecord);
+      currentRecordId = newRecord.id;
+      hasUnsavedChanges = true;
+
+      clearCues();
+      updateTextarea();
+      updateDeleteButtons();
+      setStatus(`Recorded ${t}, level ${level}.` + (round === '2' ? ' Now tick cue(s) below.' : ''));
+    }
+
+    // Cues always attach to the record created by the last slider movement.
+    // If that record has been deleted, do nothing rather than silently
+    // overwriting the cues of an unrelated earlier record.
+    function applyCuesToCurrentRecord(announce) {
+      if (currentRecordId === null) {
+        if (announce) setStatus('Move the slider to give a score first, then tick the cue(s).');
+        return;
+      }
+      const target = records.find(r => r.id === currentRecordId);
+      if (!target) {
+        currentRecordId = null;
+        if (announce) setStatus('That annotation was deleted. Give a new score before ticking cues.');
+        return;
+      }
+      target.cues = getSelectedCues();
+      hasUnsavedChanges = true;
+      updateTextarea();
+      if (announce) setStatus(`Cues updated at ${target.time}: [${target.cues || 'none'}]`);
+    }
+
+    document.addEventListener('change', e => {
+      if (!e.target.classList.contains('cue-box')) return;
+      applyCuesToCurrentRecord(true);
+    });
+
+    document.getElementById('otherText').addEventListener('input', () => {
+      applyCuesToCurrentRecord(false);
+    });
+
+    // While dragging, only redraw the slider. Recording happens once the
+    // value is committed, so dragging across the scale during playback no
+    // longer leaves a trail of unintended scores at the values passed over.
+    slider.addEventListener('input', () => {
+      sliderMovedDuringPointer = true;
+      updateSliderFill();
+    });
+
+    slider.addEventListener('pointerdown', () => {
+      sliderMovedDuringPointer = false;
+      clearCues();
+    });
+
+    slider.addEventListener('change', () => {
+      updateSliderFill();
+      recordAnnotation();
+      sliderMovedDuringPointer = false;
+    });
+
+    // Clicking the slider without changing the value fires no change event,
+    // so record here instead.
+    slider.addEventListener('pointerup', () => {
+      if (!sliderMovedDuringPointer) {
+        updateSliderFill();
+        recordAnnotation();
+      }
+    });
+
+    slider.addEventListener('keydown', e => {
+      if (e.code === 'Enter') {
+        e.preventDefault();
+        updateSliderFill();
+        recordAnnotation();
+      }
+    });
+
+    function setStatus(message) {
+      statusMessage.textContent = message || '';
+    }
+
+    function updateDeleteButtons() {
+      deleteLastBtn.disabled = records.length === 0;
+      undoDeleteBtn.disabled = deletedStack.length === 0;
+      restoreAllBtn.disabled = deletedStack.length === 0;
+    }
+
+    function deleteRecordById(recordId, sourceLabel) {
+      const recordIndex = records.findIndex(r => r.id === recordId);
+      if (recordIndex === -1) return;
+      const record = records[recordIndex];
+      const line = `${record.time},${record.level},${record.round || '1'},${record.cues || ''}`;
+      const confirmed = window.confirm(`Delete this annotation?\n\n${line}\n\nYou can restore it later with Restore last deleted annotation or Restore all deleted annotations.`);
+      if (!confirmed) return;
+      deletedStack.push({record, index: recordIndex});
+      records.splice(recordIndex, 1);
+      if (record.id === currentRecordId) currentRecordId = null;
+      hasUnsavedChanges = true;
+      updateTextarea();
+      updateDeleteButtons();
+      setStatus(`Deleted ${sourceLabel}: ${line}. Deleted items stored: ${deletedStack.length}.`);
+    }
+
+    function deleteLastAnnotation() {
+      if (records.length === 0) return;
+      deleteRecordById(records[records.length - 1].id, 'last annotation');
+    }
+
+    function restoreDeletedAnnotation() {
+      if (deletedStack.length === 0) return;
+      const deletedItem = deletedStack.pop();
+      records.splice(Math.min(deletedItem.index, records.length), 0, deletedItem.record);
+      hasUnsavedChanges = true;
+      updateTextarea();
+      updateDeleteButtons();
+      setStatus(`Restored ${deletedItem.record.time},${deletedItem.record.level}. Deleted items still stored: ${deletedStack.length}.`);
+    }
+
+    function restoreAllDeletedAnnotations() {
+      if (deletedStack.length === 0) return;
+      const count = deletedStack.length;
+      const confirmed = window.confirm(`Restore all deleted annotations?\n\n${count} deleted annotation(s) will be restored.`);
+      if (!confirmed) return;
+      while (deletedStack.length > 0) {
+        const deletedItem = deletedStack.pop();
+        records.splice(Math.min(deletedItem.index, records.length), 0, deletedItem.record);
+      }
+      hasUnsavedChanges = true;
+      updateTextarea();
+      updateDeleteButtons();
+      setStatus(`Restored ${count} deleted annotation(s).`);
+    }
+
+    deleteLastBtn.addEventListener('click', deleteLastAnnotation);
+    undoDeleteBtn.addEventListener('click', restoreDeletedAnnotation);
+    restoreAllBtn.addEventListener('click', restoreAllDeletedAnnotations);
+
+    function updateTextarea() {
+      displayedRecords = records
+        .slice()
+        .sort((a, b) => parseFloat(a.time) - parseFloat(b.time) || a.id - b.id);
+      recordings.value = displayedRecords
+        .map(r => `${r.time},${r.level},${r.round || '1'},${r.cues || ''}`)
+        .join('\n');
+      recordings.scrollTop = recordings.scrollHeight;
+    }
+
+    // Wrap a field in quotes if it contains a comma, quote or newline,
+    // so free text typed in the Other box cannot break the CSV columns.
+    function csvEscape(value) {
+      const s = String(value === undefined || value === null ? '' : value);
+      if (/[",\r\n]/.test(s)) {
+        return '"' + s.replace(/"/g, '""') + '"';
+      }
+      return s;
+    }
+
+    function downloadCSV() {
+      if (records.length === 0) { alert('No annotations to download.'); return; }
+      const rows = records
+        .slice()
+        .sort((a, b) => parseFloat(a.time) - parseFloat(b.time) || a.id - b.id)
+        .map(r => [r.time, r.level, r.round || '1', r.cues || ''].map(csvEscape).join(','));
+      const csv = 'time,level,round,cues\n' + rows.join('\n') + '\n';
+      const blob = new Blob([csv], {type: 'text/csv;charset=utf-8'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      // Use the round stored in the annotations so the file name remains correct
+      // even if the round selector is changed accidentally before downloading.
+      const recordedRounds = [...new Set(records.map(r => String(r.round || getCurrentRound())))];
+      const cleanBaseFileName = baseFileName.replace(/_R[12]$/i, '');
+      const roundSuffix = recordedRounds.length === 1
+        ? `_R${recordedRounds[0]}`
+        : '_MixedRounds';
+      const outputFileName = cleanBaseFileName + roundSuffix + '.csv';
+      a.download = outputFileName;
+      a.click();
+      URL.revokeObjectURL(url);
+      hasUnsavedChanges = false;
+      setStatus(`Downloaded ${records.length} annotation(s) as ${outputFileName}`);
+    }
+
+    // Is the user currently typing in a text field? If so, the spacebar
+    // must insert a space and must NOT toggle the video.
+    function isTypingTarget(e) {
+      const t = e.target;
+      if (!t) return false;
+      if (t.isContentEditable) return true;
+      if (t.tagName === 'TEXTAREA' && !t.readOnly) return true;
+      if (t.tagName === 'INPUT') {
+        const type = (t.type || '').toLowerCase();
+        return ['text', 'search', 'email', 'url', 'tel', 'password', 'number'].includes(type);
+      }
+      return false;
+    }
+
+    window.addEventListener('keydown', e => {
+      if (isTypingTarget(e)) return;
+      if (e.code === 'Space' || e.key === ' ') {
+        e.preventDefault(); e.stopPropagation(); toggleVideo();
+      }
+    }, true);
+    document.addEventListener('keyup', e => {
+      if (isTypingTarget(e)) return;
+      if (e.code === 'Space' || e.key === ' ') {
+        e.preventDefault(); e.stopPropagation();
+      }
+    }, true);
+
+    // Guard against losing work by refreshing or closing the page before
+    // the CSV has been downloaded.
+    window.addEventListener('beforeunload', e => {
+      if (records.length > 0 && hasUnsavedChanges) {
+        e.preventDefault();
+        e.returnValue = '';
+        return '';
+      }
+    });
+
+    updateSliderFill();
+    updateVideoProgressFill();
+    updateTimeDisplay();
+    updateDeleteButtons();
+  </script>
+</body>
+</html>

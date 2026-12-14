@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Comprehension Annotation Tool</title>
+  <style>
+    /* centre container and limit its width */
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+    }
+    h2 {
+      text-align: center;
+    }
+    /* make video fill the container width */
+    .container video {
+      width: 100%;
+      border: 1px solid #ccc;
+    }
+    .slider-container {
+      width: 100%;
+      margin-top: 10px;
+    }
+    /* custom slider track & thumb */
+    input[type=range] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 16px;
+      background: linear-gradient(to right, #4285f4 0%, #ddd 0%);
+      border-radius: 8px;
+      outline: none;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 24px;
+      height: 24px;
+      background: #4285f4;
+      border-radius: 50%;
+      cursor: pointer;
+      margin-top: -4px;
+    }
+    input[type=range]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      background: #4285f4;
+      border: none;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+    /* labels under the slider */
+    .labels {
+      display: flex;
+      justify-content: space-between;
+      padding: 0 6px;
+      font-size: 14px;
+    }
+    /* annotation textbox */
+    .container textarea {
+      width: 100%;
+      height: 150px;
+      margin-top: 10px;
+      font-family: monospace;
+    }
+  </style>
+</head>
+<body>
+  <h2>Comprehension Annotation Tool</h2>
+  <div class="container">
+    <!-- Upload control -->
+    <input type="file" id="videoUpload" accept="video/*"><br><br>
+    <!-- Video player -->
+    <video id="video" controls></video>
+
+    <!-- Slider + labels -->
+    <div class="slider-container">
+      <label for="slider">Comprehension Level (-2 = low, 2 = high):</label>
+      <input type="range" id="slider" min="-2" max="2" step="1" value="0" list="tickmarks">
+      <datalist id="tickmarks">
+        <option value="-2"></option>
+        <option value="-1"></option>
+        <option value="0"></option>
+        <option value="1"></option>
+        <option value="2"></option>
+      </datalist>
+      <div class="labels">
+        <span>-2</span><span>-1</span><span>0</span><span>1</span><span>2</span>
+      </div>
+    </div>
+
+    <!-- Results & download button -->
+    <textarea id="recordings" readonly placeholder="Annotation results shown here. Format: time,level"></textarea><br>
+    <button onclick="downloadCSV()">📥 Download CSV</button>
+  </div>
+
+  <script>
+    const video = document.getElementById('video');
+    const slider = document.getElementById('slider');
+    const recordings = document.getElementById('recordings');
+    let recordMap = {};          // map time (string) → level
+    let baseFileName = 'annotations'; // default CSV base name
+
+    // when a new video is chosen
+    document.getElementById('videoUpload').addEventListener('change', function() {
+      const file = this.files[0];
+      if (!file) return;
+      // set the video source
+      video.src = URL.createObjectURL(file);
+      // clear previous annotations
+      recordings.value = '';
+      recordMap = {};
+      // extract base name (without extension) for CSV
+      const nameParts = file.name.split('.');
+      if (nameParts.length > 1) {
+        nameParts.pop();
+      }
+      baseFileName = nameParts.join('.') || 'annotations';
+    });
+
+    // on slider move: colour fill + record this time/level
+    slider.addEventListener('input', () => {
+      // update track fill for range -2 to 2
+      const min = parseFloat(slider.min);   // -2
+      const max = parseFloat(slider.max);   // 2
+      const val = parseFloat(slider.value);
+      const percent = ((val - min) / (max - min)) * 100;
+      slider.style.background =
+        `linear-gradient(to right,
+           #4285f4 0%, #4285f4 ${percent}%,
+           #ddd ${percent}%, #ddd 100%)`;
+
+      // record precise time (seconds with 3 decimals) → level
+      if (!isNaN(video.currentTime)) {
+        const t = video.currentTime.toFixed(3);  // e.g. "12.347"
+        const level = slider.value;
+        recordMap[t] = level;   // overwrite if slider moved again at same time
+        updateTextarea();
+      }
+    });
+
+    // re-render the textarea sorted by time (numeric sort)
+    function updateTextarea() {
+      const lines = Object.entries(recordMap)
+        .sort((a, b) => parseFloat(a[0]) - parseFloat(b[0]))
+        .map(([time, level]) => `${time},${level}`);
+      recordings.value = lines.join('\n');
+    }
+
+    // download CSV named after the video file
+    function downloadCSV() {
+      const txt = recordings.value.trim();
+      if (!txt) {
+        alert('No annotations to download.');
+        return;
+      }
+      const blob = new Blob([txt], {type:'text/csv'});
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      a.href     = url;
+      a.download = baseFileName + '.csv';
+      a.click();
+    }
+
+    // spacebar toggles play/pause
+    document.body.addEventListener('keydown', e => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (!isNaN(video.duration)) {
+          video.paused ? video.play() : video.pause();
+        }
+      }
+    });
+  </script>
+</body>
+</html>
